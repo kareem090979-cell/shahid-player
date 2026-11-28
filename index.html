@@ -72,6 +72,47 @@ font-family: 'Readex Pro', sans-serif;
 background: rgba(0, 0, 0, 0.3);
 }
 
+/* شريط زر الرجوع العلوي للإعلانات */
+#ad-top-bar {
+display: none;
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+height: 48px;
+background: rgba(17, 19, 23, 0.92);
+color: #fff;
+z-index: 25000;
+padding: 0 12px;
+align-items: center;
+justify-content: space-between;
+box-sizing: border-box;
+box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+#ad-top-bar.active {
+display: flex;
+}
+.ad-back-btn {
+background: #c62828;
+color: #fff;
+border: none;
+padding: 7px 14px;
+border-radius: 7px;
+font-size: 13px;
+font-family: 'Readex Pro', sans-serif;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 6px;
+}
+.ad-back-btn:active {
+background: #9e1b1b;
+}
+.ad-bar-label {
+font-size: 12px;
+color: #d0d7de;
+}
+
 img {
 width:30px;
 }
@@ -259,6 +300,14 @@ display: block;
 
 <body dir="rtl">
 
+<!-- شريط علوي بزر رجوع عند فتح الإعلان -->
+<div id="ad-top-bar">
+    <button type="button" class="ad-back-btn" onclick="backFromAd()">
+        <i class="fa fa-arrow-right" aria-hidden="true"></i> رجوع
+    </button>
+    <span class="ad-bar-label">إعلان</span>
+</div>
+
 <header>
 <h3>Star Cinema</h3>
 
@@ -340,9 +389,29 @@ autoReloadTimer = setTimeout(function(){
 }, 15000);
 }
 
+function showAdTopBar() {
+const bar = document.getElementById('ad-top-bar');
+if (bar) bar.classList.add('active');
+}
+
+function hideAdTopBar() {
+const bar = document.getElementById('ad-top-bar');
+if (bar) bar.classList.remove('active');
+}
+
+function backFromAd() {
+hideAdTopBar();
+if (window.history.length > 1) {
+    window.history.back();
+} else {
+    location.reload();
+}
+}
+
 function triggerPromoAd() {
 if (!navigator.onLine || promoAdTriggered) return;
 promoAdTriggered = true;
+showAdTopBar();
 window.location.href = PROMO_AD_URL;
 }
 
@@ -350,6 +419,7 @@ function setOfflineState(isOffline) {
 const overlay = document.getElementById('offline-overlay');
 if (isOffline) {
     stopAutoReload();
+    hideAdTopBar();
     overlay.classList.add('active');
     document.body.classList.add('offline-active');
 } else {
