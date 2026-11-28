@@ -19,7 +19,8 @@ background:#FFFFFF;
 font-family: 'Readex Pro', sans-serif;
 }
 
-body.offline-active {
+body.offline-active,
+body.ad-fullscreen-open {
 overflow:hidden;
 }
 
@@ -72,47 +73,6 @@ font-family: 'Readex Pro', sans-serif;
 background: rgba(0, 0, 0, 0.3);
 }
 
-/* شريط زر الرجوع العلوي للإعلانات */
-#ad-top-bar {
-display: none;
-position: fixed;
-top: 0;
-left: 0;
-right: 0;
-height: 48px;
-background: rgba(17, 19, 23, 0.92);
-color: #fff;
-z-index: 25000;
-padding: 0 12px;
-align-items: center;
-justify-content: space-between;
-box-sizing: border-box;
-box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-#ad-top-bar.active {
-display: flex;
-}
-.ad-back-btn {
-background: #c62828;
-color: #fff;
-border: none;
-padding: 7px 14px;
-border-radius: 7px;
-font-size: 13px;
-font-family: 'Readex Pro', sans-serif;
-cursor: pointer;
-display: inline-flex;
-align-items: center;
-gap: 6px;
-}
-.ad-back-btn:active {
-background: #9e1b1b;
-}
-.ad-bar-label {
-font-size: 12px;
-color: #d0d7de;
-}
-
 img {
 width:30px;
 }
@@ -157,6 +117,56 @@ margin-top:35px;
 display:inline-block;
 font-weight:550;
 color:#26ab56;
+}
+
+/* إعلان مالي الشاشة داخل فريم مع زر إغلاق */
+#promo-ad-overlay {
+display: none;
+position: fixed;
+inset: 0;
+width: 100vw;
+height: 100vh;
+background: #000;
+z-index: 15000;
+flex-direction: column;
+}
+#promo-ad-overlay.active {
+display: flex;
+}
+.promo-ad-header {
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+height: 46px;
+background: rgba(0, 0, 0, 0.85);
+display: flex;
+align-items: center;
+justify-content: flex-end;
+padding: 0 12px;
+z-index: 15001;
+box-sizing: border-box;
+}
+.promo-close-btn {
+background: #c62828;
+color: #fff;
+border: none;
+padding: 7px 16px;
+border-radius: 6px;
+font-size: 13px;
+font-weight: 500;
+font-family: 'Readex Pro', sans-serif;
+cursor: pointer;
+}
+.promo-close-btn:active {
+background: #9e1b1b;
+}
+#promo-ad-frame {
+width: 100vw;
+height: 100vh;
+border: none;
+display: block;
+background: #000;
 }
 
 /* شاشة مخصصة عند انقطاع الإنترنت */
@@ -300,12 +310,12 @@ display: block;
 
 <body dir="rtl">
 
-<!-- شريط علوي بزر رجوع عند فتح الإعلان -->
-<div id="ad-top-bar">
-    <button type="button" class="ad-back-btn" onclick="backFromAd()">
-        <i class="fa fa-arrow-right" aria-hidden="true"></i> رجوع
-    </button>
-    <span class="ad-bar-label">إعلان</span>
+<!-- إعلان مالي الشاشة مع زر إغلاق -->
+<div id="promo-ad-overlay">
+    <div class="promo-ad-header">
+        <button type="button" class="promo-close-btn" onclick="closePromoAd()">إغلاق</button>
+    </div>
+    <iframe id="promo-ad-frame" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
 </div>
 
 <header>
@@ -363,7 +373,8 @@ display: block;
 <script>
 const PROMO_AD_URL = "https://asiafilm.org/4/f8a407dfdeabd93acb5d5d9c0791ac9c";
 let autoReloadTimer = null;
-let promoAdTriggered = false;
+let promoAdOpen = false;
+let promoAdShownOnce = false;
 
 function openNav() {
 const nav = document.getElementById("mySidenav");
@@ -381,52 +392,54 @@ clearTimeout(autoReloadTimer);
 
 function startAutoReload() {
 clearTimeout(autoReloadTimer);
-if (!navigator.onLine) return;
+if (!navigator.onLine || promoAdOpen) return;
 autoReloadTimer = setTimeout(function(){
-    if (navigator.onLine) {
+    if (navigator.onLine && !promoAdOpen) {
         location.reload();
     }
 }, 15000);
 }
 
-function showAdTopBar() {
-const bar = document.getElementById('ad-top-bar');
-if (bar) bar.classList.add('active');
+function openPromoAd() {
+if (!navigator.onLine || promoAdShownOnce) return;
+const overlay = document.getElementById('promo-ad-overlay');
+const frame = document.getElementById('promo-ad-frame');
+if (!overlay || !frame) return;
+
+promoAdShownOnce = true;
+promoAdOpen = true;
+stopAutoReload();
+frame.src = PROMO_AD_URL;
+overlay.classList.add('active');
+document.body.classList.add('ad-fullscreen-open');
 }
 
-function hideAdTopBar() {
-const bar = document.getElementById('ad-top-bar');
-if (bar) bar.classList.remove('active');
+function closePromoAd() {
+const overlay = document.getElementById('promo-ad-overlay');
+const frame = document.getElementById('promo-ad-frame');
+promoAdOpen = false;
+if (overlay) overlay.classList.remove('active');
+document.body.classList.remove('ad-fullscreen-open');
+if (frame) frame.src = 'about:blank';
+if (navigator.onLine) {
+    startAutoReload();
 }
-
-function backFromAd() {
-hideAdTopBar();
-if (window.history.length > 1) {
-    window.history.back();
-} else {
-    location.reload();
-}
-}
-
-function triggerPromoAd() {
-if (!navigator.onLine || promoAdTriggered) return;
-promoAdTriggered = true;
-showAdTopBar();
-window.location.href = PROMO_AD_URL;
 }
 
 function setOfflineState(isOffline) {
 const overlay = document.getElementById('offline-overlay');
 if (isOffline) {
     stopAutoReload();
-    hideAdTopBar();
     overlay.classList.add('active');
     document.body.classList.add('offline-active');
 } else {
     overlay.classList.remove('active');
     document.body.classList.remove('offline-active');
-    triggerPromoAd();
-    startAutoReload();
+    if (!promoAdShownOnce) {
+        openPromoAd();
+    } else if (!promoAdOpen) {
+        startAutoReload();
+    }
 }
 }
 
@@ -459,7 +472,7 @@ window.addEventListener('DOMContentLoaded', function() {
 if (!navigator.onLine) {
     setOfflineState(true);
 } else {
-    triggerPromoAd();
+    openPromoAd();
     startAutoReload();
 }
 });
